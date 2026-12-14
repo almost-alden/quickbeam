@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#f7f4ee">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="/images/icon-512.jpg">
+    <link rel="apple-touch-icon" href="/images/icon-512.png">
     
     <!-- Modern typography -->
     <!-- System font stacks only — no webfont imports, per project rule. -->
@@ -679,6 +679,9 @@
         <div class="input-group">
             <input type="text" id="senderName" placeholder="e.g. Johnny">
         </div>
+        <div id="senderSafetyBadge" style="display:none; font-size:0.78rem; color: var(--text-secondary); margin: -0.35rem 0 0.85rem; padding: 0.45rem 0.65rem; border-radius: 10px; background: rgba(46, 124, 246, 0.06); border: 1px solid rgba(46, 124, 246, 0.16);">
+            🔐 Your Family Safety Code: <strong id="senderSafetyCode" style="font-family: ui-monospace, SFMono-Regular, monospace; color: var(--text-primary);"></strong> — signed links verify it’s really you (never stored in the cloud).
+        </div>
 
         <label for="videoUrl">Video URL</label>
         <div class="input-group">
@@ -832,8 +835,10 @@
     <script src="/js/share.js"></script>
     <script src="/js/firebase-config.js"></script>
     <script src="/js/firestore-rest.js"></script>
+    <script src="/js/roku-probe.js"></script>
     <script src="/js/qb.js"></script>
     <script src="/js/send-contacts.js"></script>
+    <script src="/js/contact-trust.js"></script>
     <script>
         // Storage helpers: localStorage throws in some contexts (private
         // mode, opaque origins). The page must keep working without it.
@@ -895,6 +900,20 @@
                     .catch(err => console.error('[PWA] Service Worker Register Fail', err));
             }
             
+            // Load or create local ECDSA sender identity & display Family Safety Code
+            if (typeof window.QuickbeamTrust !== 'undefined') {
+                window.QuickbeamTrust.getOrCreateSenderIdentity()
+                    .then((ident) => {
+                        const badge = document.getElementById('senderSafetyBadge');
+                        const codeEl = document.getElementById('senderSafetyCode');
+                        if (badge && codeEl && ident && ident.safetyCode) {
+                            codeEl.innerText = ident.safetyCode;
+                            badge.style.display = 'block';
+                        }
+                    })
+                    .catch(() => {});
+            }
+
             // Render contacts list
             renderContacts();
 
@@ -948,9 +967,32 @@
 
             try {
                 const { linkId, magicUrl } = await window.Quickbeam.createMagicLink({ url, videoTitle });
+                let finalUrl = magicUrl;
+                if (typeof window.QuickbeamTrust !== 'undefined' && typeof window.QuickbeamShare !== 'undefined') {
+                    try {
+                        const parsedMeta = window.QuickbeamShare.parseSharedUrl(url);
+                        if (parsedMeta && !parsedMeta.error) {
+                            const signed = await window.QuickbeamTrust.signMagicLink(
+                                linkId,
+                                {
+                                    appId: parsedMeta.appId,
+                                    contentId: parsedMeta.contentId,
+                                    mediaType: parsedMeta.mediaType,
+                                    serviceName: parsedMeta.serviceName,
+                                    videoTitle: String(videoTitle || '').slice(0, 200),
+                                    originalUrl: String(url).slice(0, 2048)
+                                },
+                                senderName || 'Family'
+                            );
+                            finalUrl = window.QuickbeamTrust.appendTrustFragment(magicUrl, signed.fragment);
+                        }
+                    } catch (sigErr) {
+                        // Fall back cleanly to unsigned URL if Web Crypto is unavailable
+                    }
+                }
                 window.__lastLinkId = linkId;
                 document.getElementById('result').style.display = 'block';
-                document.getElementById('outputLink').innerText = magicUrl;
+                document.getElementById('outputLink').innerText = finalUrl;
                 refreshLinkStatus();
             } catch (e) {
                 const code = e && e.code;
@@ -1259,9 +1301,11 @@
             const deviceName = nameInput.value.trim() || 'Roku TV';
             const localIp = ipInput.value.trim();
 
-            const ipPattern = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
-            if (!localIp || !ipPattern.test(localIp)) {
-                return alert("Please enter the TV's LAN IP address (e.g. 192.168.1.50).");
+            const isPrivate = (typeof window.QuickbeamProbe !== 'undefined')
+                ? window.QuickbeamProbe.isPrivateIPv4(localIp)
+                : /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(localIp);
+            if (!localIp || !isPrivate) {
+                return alert("Please enter a home-network (LAN) IP address (e.g. 192.168.1.50).");
             }
             if (typeof window.Quickbeam === 'undefined') {
                 return alert("Couchbeam is still loading — try again in a moment.");
@@ -1316,9 +1360,11 @@
             const ip = ipInput.value.trim();
             if (!ip) return alert("Please enter a valid IP address.");
             
-            const ipPattern = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
-            if (!ipPattern.test(ip) && ip !== 'localhost') {
-                return alert("Please enter a valid IP format.");
+            const isPrivate = (typeof window.QuickbeamProbe !== 'undefined')
+                ? window.QuickbeamProbe.isPrivateIPv4(ip)
+                : /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
+            if (!isPrivate) {
+                return alert("Please enter a valid home-network (LAN) IP address (e.g. 192.168.1.50).");
             }
 
             const devices = getSenderManualDevices();

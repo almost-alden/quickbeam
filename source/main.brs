@@ -48,6 +48,10 @@ sub Main()
             if msg.isScreenClosed() then return
         else if msgType = "roTimerEvent"
             RegisterWithRelay()
+        else if msgType = "roUrlEvent"
+            code = msg.GetResponseCode()
+            print "[Quickbeam] Relay response code: " + Stri(code).Trim()
+            globalAA.activeTransfer = invalid
         end if
     end while
 end sub
@@ -62,7 +66,12 @@ function RegisterWithRelay()
     end for
 
     if localIp <> ""
+        ' Retain the roUrlTransfer reference on globalAA so it is not garbage-collected
+        ' before the asynchronous HTTPS POST completes.
         request = CreateObject("roUrlTransfer")
+        request.SetCertificatesFile("common:/certs/ca-bundle.crt")
+        request.InitClientCertificates()
+        request.SetMessagePort(m.port)
         request.SetUrl(globalAA.relayUrl + "/api/register")
         request.SetRequest("POST")
         request.AddHeader("Content-Type", "application/json")
@@ -73,6 +82,7 @@ function RegisterWithRelay()
             deviceName: globalAA.deviceName,
             pairingCode: globalAA.pairingCode
         }
+        globalAA.activeTransfer = request
         request.AsyncPostFromString(FormatJson(body))
         print "[Quickbeam] Heartbeat sent: " + localIp + " (Code: " + globalAA.pairingCode + ")"
     end if

@@ -422,6 +422,107 @@
             box-shadow: 0 0 8px var(--success);
             display: inline-block;
         }
+        .status {
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .status.error {
+            background: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+        }
+        .trust-card {
+            border-radius: 14px;
+            padding: 1rem 1.1rem;
+            margin-bottom: 1.15rem;
+            text-align: left;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            border: 1px solid var(--card-border);
+            background: #faf7f0;
+        }
+        .trust-card.trusted {
+            background: rgba(22, 163, 74, 0.08);
+            border-color: rgba(22, 163, 74, 0.3);
+        }
+        .trust-card.warn {
+            background: rgba(217, 119, 6, 0.08);
+            border-color: rgba(217, 119, 6, 0.35);
+        }
+        .trust-card.danger {
+            background: var(--error-bg);
+            border-color: var(--error-border);
+        }
+        .trust-title {
+            font-weight: 700;
+            font-size: 0.96rem;
+            margin-bottom: 0.3rem;
+            color: var(--text-primary);
+        }
+        .trust-code {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 8px;
+            background: rgba(16, 24, 40, 0.07);
+            color: var(--text-primary);
+            margin-top: 0.35rem;
+        }
+        .trust-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            margin-top: 0.85rem;
+        }
+        .trust-btn {
+            flex: 1 1 130px;
+            padding: 0.65rem 0.9rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .trust-btn.allow {
+            background: var(--success);
+            color: #ffffff;
+        }
+        .trust-btn.block {
+            background: var(--error-bg);
+            border-color: var(--error-border);
+            color: var(--error-text);
+        }
+        .trust-btn.secondary {
+            background: #ffffff;
+            border-color: var(--card-border);
+            color: var(--text-primary);
+        }
+        .rescue-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 0.85rem;
+        }
+        .rescue-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.5rem 0.85rem;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            background: #faf7f0;
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
         :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     </style>
 </head>
@@ -434,7 +535,11 @@
         <div class="video-box">
             <div class="video-label">The Selection</div>
             <div class="video-title" id="content-info">Ready to play...</div>
+            <div id="content-domain" style="display:none; font-size:0.78rem; color: var(--text-secondary); margin-top: 0.35rem;"></div>
         </div>
+
+        <!-- Known-Contact Verification & Approval Gate -->
+        <div id="trust-banner" class="trust-card" style="display:none;"></div>
 
         <!-- Connected Device View -->
         <div id="active-device-box" class="device-status-box" style="display:none;">
@@ -503,12 +608,24 @@
                     Connection Troubleshooting
                 </div>
                 <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-secondary);">
-                    <li>Ensure your phone is connected to your **home Wi-Fi network** (not cellular data).</li>
-                    <li>Verify the TV's IP address matches exactly under **Settings &gt; Network &gt; About** on your Roku screen.</li>
-                    <li>Some routers block local network communication (AP/Client Isolation). If so, manual IP entry might be needed.</li>
+                    <li>Ensure your phone is connected to your <b>home Wi-Fi network</b> (not cellular data).</li>
+                    <li>Verify the TV's IP address matches exactly under <b>Settings &gt; Network &gt; About</b> on your Roku screen.</li>
+                    <li>On newer Roku TVs, check <b>Settings &gt; System &gt; Advanced system settings &gt; Control by mobile apps &gt; Network access</b> is set to <b>Permissive</b> or <b>Default</b>.</li>
+                    <li>On iPhone, Safari may block direct local TV launches from HTTPS — try the <b>iOS Roku Shortcut</b> button below or watch on this phone.</li>
                 </ul>
             </div>
+
+            <!-- Multi-Method Rescue & Safe Fallback Bar -->
+            <div class="rescue-bar" id="rescue-bar">
+                <button type="button" class="rescue-link" id="btn-ios-shortcut" onclick="launchViaIosShortcut()" style="display:none;">📱 Try iOS Roku Shortcut</button>
+                <a class="rescue-link" id="btn-watch-phone" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">▶️ Watch on This Phone</a>
+            </div>
         </div>
+
+        <details id="trusted-contacts-drawer" style="margin-top: 1rem; text-align: left; border: 1px solid var(--card-border); border-radius: 12px; padding: 0.65rem 0.85rem; background: #faf7f0; font-size: 0.82rem;">
+            <summary style="cursor: pointer; font-weight: 600; color: var(--text-primary);">🔐 Manage Trusted Family Senders</summary>
+            <div id="trusted-contacts-list" style="margin-top: 0.65rem; display: grid; gap: 0.45rem;"></div>
+        </details>
 
         <div class="help-box">
             <b>How it works:</b><br>
@@ -533,11 +650,206 @@
     <script src="/js/firestore-rest.js"></script>
     <script src="/js/roku-probe.js"></script>
     <script src="/js/qb.js"></script>
+    <script src="/js/contact-trust.js"></script>
     <script>
         const linkId = window.location.pathname.split('/').pop();
         let activeDevice = null;
         let linkData = null;
         let autoDetectedDevices = [];
+        let trustResult = null;
+        let trustApproved = false;
+        let pairingAlreadyResolved = false;
+
+        function escHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function updateActionAreaVisibility() {
+            const area = document.getElementById('action-area');
+            if (!area) return;
+            const canPlay = Boolean(activeDevice && linkData && trustApproved);
+            area.style.display = canPlay ? 'block' : 'none';
+            const shortcutBtn = document.getElementById('btn-ios-shortcut');
+            if (shortcutBtn) {
+                shortcutBtn.style.display = canPlay ? 'inline-flex' : 'none';
+            }
+            const phoneLink = document.getElementById('btn-watch-phone');
+            if (phoneLink && linkData && linkData.originalUrl && /^https:\/\//i.test(linkData.originalUrl)) {
+                phoneLink.href = linkData.originalUrl;
+                phoneLink.style.display = 'inline-flex';
+            }
+        }
+
+        function renderTrustedContactsDrawer() {
+            const listEl = document.getElementById('trusted-contacts-list');
+            if (!listEl || typeof window.QuickbeamTrust === 'undefined') return;
+            const trusted = window.QuickbeamTrust.listTrustedSenders();
+            const blocked = window.QuickbeamTrust.listBlockedSenders();
+            if (!trusted.length && !blocked.length) {
+                listEl.innerHTML = '<div style="color: var(--text-secondary);">No saved family senders yet. When someone sends you a signed link, you can approve them with one tap.</div>';
+                return;
+            }
+            let html = '';
+            trusted.forEach((c) => {
+                html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem;background:#fff;border:1px solid var(--card-border);border-radius:8px;">
+                    <div><strong>✓ ${escHtml(c.label)}</strong><div style="font-size:0.74rem;color:var(--text-secondary);font-family:monospace;">${escHtml(c.safetyCode || c.keyId)}</div></div>
+                    <button type="button" class="switch-btn" onclick="revokeTrustedContact('${escHtml(c.keyId)}')">Remove</button>
+                </div>`;
+            });
+            blocked.forEach((b) => {
+                html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem;background:var(--error-bg);border:1px solid var(--error-border);border-radius:8px;">
+                    <div><strong>🚫 ${escHtml(b.label)}</strong> <span style="font-size:0.74rem;color:var(--error-text);">(Blocked)</span></div>
+                    <button type="button" class="switch-btn" onclick="unblockTrustedContact('${escHtml(b.keyId)}')">Unblock</button>
+                </div>`;
+            });
+            listEl.innerHTML = html;
+        }
+
+        function revokeTrustedContact(keyId) {
+            if (typeof window.QuickbeamTrust === 'undefined') return;
+            window.QuickbeamTrust.removeTrustedSender(keyId);
+            renderTrustedContactsDrawer();
+            if (linkData) evaluateSenderTrust();
+        }
+
+        function unblockTrustedContact(keyId) {
+            if (typeof window.QuickbeamTrust === 'undefined') return;
+            window.QuickbeamTrust.unblockSender(keyId);
+            renderTrustedContactsDrawer();
+            if (linkData) evaluateSenderTrust();
+        }
+
+        function approveCurrentSender(persistTrust) {
+            if (!trustResult) return;
+            if (persistTrust && trustResult.keyId && trustResult.pubJwk && typeof window.QuickbeamTrust !== 'undefined') {
+                window.QuickbeamTrust.trustSender({
+                    keyId: trustResult.keyId,
+                    pubJwk: trustResult.pubJwk,
+                    label: trustResult.senderName || 'Family',
+                    safetyCode: trustResult.safetyCode || ''
+                });
+                trustResult = Object.assign({}, trustResult, { status: 'trusted' });
+            }
+            trustApproved = true;
+            renderTrustBanner();
+            renderTrustedContactsDrawer();
+            updateActionAreaVisibility();
+        }
+
+        function blockCurrentSender() {
+            if (!trustResult || !trustResult.keyId || typeof window.QuickbeamTrust === 'undefined') return;
+            window.QuickbeamTrust.blockSender({
+                keyId: trustResult.keyId,
+                label: trustResult.senderName || 'Unknown Sender',
+                safetyCode: trustResult.safetyCode || ''
+            });
+            trustResult = Object.assign({}, trustResult, { status: 'blocked' });
+            trustApproved = false;
+            renderTrustBanner();
+            renderTrustedContactsDrawer();
+            updateActionAreaVisibility();
+        }
+
+        function renderTrustBanner() {
+            const banner = document.getElementById('trust-banner');
+            if (!banner || !trustResult) return;
+            const host = (linkData && typeof window.QuickbeamTrust !== 'undefined')
+                ? window.QuickbeamTrust.safeDisplayHost(linkData.originalUrl)
+                : '';
+            const hostNote = host ? `<div style="margin-top:0.25rem;font-size:0.8rem;color:var(--text-secondary);">Destination: <b>${escHtml(host)}</b></div>` : '';
+            banner.style.display = 'block';
+
+            if (trustResult.status === 'trusted') {
+                banner.className = 'trust-card trusted';
+                banner.innerHTML = `<div class="trust-title">✓ Verified from ${escHtml(trustResult.senderName)}</div>
+                    <div>This link is cryptographically signed by your trusted contact.</div>
+                    ${trustResult.safetyCode ? `<div class="trust-code">Safety Code: ${escHtml(trustResult.safetyCode)}</div>` : ''}
+                    ${hostNote}`;
+                document.getElementById('sender-msg').innerText = `${trustResult.senderName} sent you a video!`;
+                document.getElementById('instruction').innerText = `Verified known contact — tap below when you’re ready to play it on your TV.`;
+                return;
+            }
+            if (trustResult.status === 'new_contact') {
+                banner.className = 'trust-card warn';
+                banner.innerHTML = `<div class="trust-title">📞 Please Call ${escHtml(trustResult.senderName)} Before Approving</div>
+                    <div>You haven’t approved <b>${escHtml(trustResult.senderName)}</b> on this phone yet. <b>Call them on the phone right now in real time</b> to verify they sent this text, hear what video they are sharing, and confirm this Family Safety Code matches theirs:</div>
+                    <div class="trust-code">${escHtml(trustResult.safetyCode || '')}</div>
+                    ${hostNote}
+                    <div class="trust-actions">
+                        <button type="button" class="trust-btn allow" onclick="approveCurrentSender(true)">✓ I Called &amp; Verified ${escHtml(trustResult.senderName)} — Trust</button>
+                        <button type="button" class="trust-btn block" onclick="blockCurrentSender()">Block Sender</button>
+                    </div>`;
+                document.getElementById('sender-msg').innerText = `${trustResult.senderName} wants to send you a video`;
+                document.getElementById('instruction').innerText = `Call ${trustResult.senderName} in real time to verify this text and what is going on before approving.`;
+                return;
+            }
+            if (trustResult.status === 'imposter') {
+                banner.className = 'trust-card danger';
+                banner.innerHTML = `<div class="trust-title">⚠️ Security Warning — Not your saved ${escHtml(trustResult.clashingContact)}!</div>
+                    <div>This link claims to be from <b>${escHtml(trustResult.senderName)}</b>, but its digital signature does <b>not</b> match the phone you previously trusted. <b>Stop and call ${escHtml(trustResult.clashingContact)} in real time</b> to verify whether they sent this text, confirm what is going on, and check if they got a new phone with this Safety Code.</div>
+                    <div class="trust-code">Incoming: ${escHtml(trustResult.safetyCode || '')} · Saved: ${escHtml(trustResult.expectedSafetyCode || '')}</div>
+                    ${hostNote}
+                    <div class="trust-actions">
+                        <button type="button" class="trust-btn block" onclick="blockCurrentSender()">🚫 Block This Sender</button>
+                        <button type="button" class="trust-btn secondary" onclick="approveCurrentSender(true)">I Called &amp; Verified Their New Phone</button>
+                    </div>`;
+                document.getElementById('sender-msg').innerText = `Unrecognized Device`;
+                document.getElementById('instruction').innerText = `Playback is paused — call to verify before doing anything.`;
+                return;
+            }
+            if (trustResult.status === 'blocked') {
+                banner.className = 'trust-card danger';
+                banner.innerHTML = `<div class="trust-title">🚫 Blocked Sender (${escHtml(trustResult.senderName)})</div>
+                    <div>You blocked this sender on this phone. TV playback is disabled.</div>`;
+                document.getElementById('sender-msg').innerText = `Sender Blocked`;
+                document.getElementById('instruction').innerText = `You can manage blocked contacts below.`;
+                return;
+            }
+            if (trustResult.status === 'tampered') {
+                banner.className = 'trust-card danger';
+                banner.innerHTML = `<div class="trust-title">⚠️ Link Signature Invalid</div>
+                    <div>This link appears modified or corrupted and cannot be verified. TV playback has been disabled for your safety. <b>Call the sender in real time</b> to verify what is going on and ask for a fresh link.</div>`;
+                document.getElementById('sender-msg').innerText = `Verification Failed`;
+                document.getElementById('instruction').innerText = `Call your contact to verify and ask for a fresh link.`;
+                return;
+            }
+            // unsigned (legacy or unsigned link)
+            if (trustApproved) {
+                banner.className = 'trust-card warn';
+                banner.innerHTML = `<div class="trust-title">⚠️ Unverified Link (Confirmed for This Session)</div>
+                    <div>You chose to continue with an unsigned link.</div>${hostNote}`;
+            } else {
+                banner.className = 'trust-card warn';
+                banner.innerHTML = `<div class="trust-title">📞 Sender Not Verified — Please Call First</div>
+                    <div>This link wasn’t digitally signed by a verified Couchbeam contact. <b>Call the sender in real time</b> to verify they sent this text and confirm what is going on before playing it on your TV.</div>
+                    ${hostNote}
+                    <div class="trust-actions">
+                        <button type="button" class="trust-btn secondary" onclick="approveCurrentSender(false)">I Called &amp; Verified This Link — Unlock Play</button>
+                    </div>`;
+            }
+        }
+
+        async function evaluateSenderTrust() {
+            if (!linkData || typeof window.QuickbeamTrust === 'undefined') {
+                trustApproved = true;
+                updateActionAreaVisibility();
+                return;
+            }
+            trustResult = await window.QuickbeamTrust.verifyMagicLinkFragment(
+                window.location.hash || '',
+                linkId,
+                linkData
+            );
+            trustApproved = trustResult.status === 'trusted';
+            renderTrustBanner();
+            renderTrustedContactsDrawer();
+            updateActionAreaVisibility();
+        }
 
         // Register Service Worker on load
         window.addEventListener('DOMContentLoaded', () => {
@@ -562,6 +874,7 @@
                 // TV as this phone's active device.
                 const pairToken = new URL(window.location.href).searchParams.get('pair');
                 if (pairToken) {
+                    pairingAlreadyResolved = true;
                     const paired = await resolvePairingToken(pairToken);
                     if (paired) {
                         document.getElementById('sender-msg').innerText = "TV paired ✓";
@@ -571,18 +884,16 @@
                         document.getElementById('no-device-status-box').className = "status error";
                         document.getElementById('no-device-status-box').style.display = 'block';
                     }
+                    renderTrustedContactsDrawer();
                     initDeviceSelection();
                     return;
                 }
+                renderTrustedContactsDrawer();
                 initDeviceSelection();
                 return;
             }
 
             try {
-                // Data layer (js/qb.js): tries the Node relay's /api first,
-                // falls back to Firestore when served statically. No sender
-                // name is stored in the home-test model (no-PII rule), so the
-                // greeting always uses the fallback.
                 linkData = await window.Quickbeam.getMagicLink(linkId);
                 if (linkData.error) {
                     throw new Error(linkData.error);
@@ -591,16 +902,23 @@
                 document.getElementById('sender-msg').innerText = `${linkData.senderName || 'Someone'} sent you a video!`;
                 document.getElementById('instruction').innerText = `${linkData.senderName || 'Your friend'} wants to show you this on your TV.`;
                 
-                // Service display name comes from the relay's service registry
-                // (stamped onto the link at creation), so adding a Roku app
-                // never requires a frontend change.
                 let sourceName = linkData.serviceName || 'Video';
-                
                 if (linkData.videoTitle) {
                     document.getElementById('content-info').innerText = `"${linkData.videoTitle}" on ${sourceName}`;
                 } else {
                     document.getElementById('content-info').innerText = `A ${sourceName} Selection`;
                 }
+                const domainEl = document.getElementById('content-domain');
+                if (domainEl && typeof window.QuickbeamTrust !== 'undefined') {
+                    const host = window.QuickbeamTrust.safeDisplayHost(linkData.originalUrl);
+                    if (host) {
+                        domainEl.innerText = `Link source: ${host}`;
+                        domainEl.style.display = 'block';
+                    }
+                }
+
+                // Verify cryptographic known-contact signature before unlocking TV playback
+                await evaluateSenderTrust();
 
                 // Save list of auto-detected devices from the Relay server
                 autoDetectedDevices = linkData.devices || [];
@@ -651,11 +969,23 @@
             const parsedUrl = new URL(window.location.href);
             const pairToken = parsedUrl.searchParams.get('pair');
             const queryCode = parsedUrl.searchParams.get('code');
-            const codeToResolve = pairToken || queryCode || (linkData && linkData.pairingCode);
+            const codeToResolve = (!pairingAlreadyResolved ? pairToken : null) || queryCode || (linkData && linkData.pairingCode);
 
             if (codeToResolve) {
+                pairingAlreadyResolved = true;
                 const success = await resolvePairingToken(codeToResolve);
                 if (success) return;
+            }
+
+            // Background HTTP LAN probe (only when page itself is served over http:)
+            if (window.location.protocol !== 'https:') {
+                const allIPs = [...autoDetectedDevices.map(d => d.localIp), ...manualDevices.map(d => d.ip)];
+                const confirmed = getConfirmedIps();
+                allIPs.forEach(ip => {
+                    if (!confirmed.includes(ip) && !ignored.includes(ip)) {
+                        pingAndConfirm(ip);
+                    }
+                });
             }
 
             // 2. Check if there's a saved active device IP in localStorage (not ignored)
@@ -689,17 +1019,6 @@
 
             // 5. Default: No devices found, show the selection panel
             showNoDevicesState();
-
-            // Background check for HTTP local access systematic verification
-            if (window.location.protocol !== 'https:') {
-                const allIPs = [...autoDetectedDevices.map(d => d.localIp), ...manualDevices.map(d => d.ip)];
-                const confirmed = getConfirmedIps();
-                allIPs.forEach(ip => {
-                    if (!confirmed.includes(ip) && !ignored.includes(ip)) {
-                        pingAndConfirm(ip);
-                    }
-                });
-            }
         }
 
         function getManualDevices() {
@@ -860,7 +1179,7 @@
 
             document.getElementById('active-device-box').style.display = 'flex';
             document.getElementById('no-device-status-box').style.display = 'none';
-            document.getElementById('action-area').style.display = 'block';
+            updateActionAreaVisibility();
 
             // Close selector list if open
             document.getElementById('device-manager-panel').style.display = 'none';
@@ -905,11 +1224,13 @@
             const nameInput = document.getElementById('manualDeviceName').value.trim() || 'Roku TV';
             const ipInput = document.getElementById('manualDeviceIp').value.trim();
 
-            if (!ipInput) return alert("Please enter a valid IP address.");
-            
-            const ipPattern = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
-            if (!ipPattern.test(ipInput) && ipInput !== 'localhost') {
-                return alert("Please enter a valid IP format (e.g. 192.168.1.50).");
+            if (!ipInput) return alert("Please enter a valid home-network IP address.");
+
+            const isPrivate = (typeof window.QuickbeamProbe !== 'undefined')
+                ? window.QuickbeamProbe.isPrivateIPv4(ipInput)
+                : /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ipInput);
+            if (!isPrivate) {
+                return alert("Please enter a private home-network IP address (e.g. 192.168.1.50).");
             }
 
             const manualDevices = getManualDevices();
@@ -1054,53 +1375,85 @@
             }
         }
 
+        function launchViaIosShortcut() {
+            if (!activeDevice || !linkData || !trustApproved) return;
+            if (typeof window.QuickbeamTrust === 'undefined') return;
+            try {
+                const shortcutUrl = window.QuickbeamTrust.buildIosShortcutUrl(
+                    activeDevice.ip,
+                    linkData.appId,
+                    linkData.contentId,
+                    linkData.mediaType
+                );
+                window.location.href = shortcutUrl;
+            } catch (err) {
+                alert((err && err.message) || 'Could not build iOS Shortcut launch link.');
+            }
+        }
+
         async function launchVideo() {
-            if (!activeDevice || !linkData) return;
-            
+            if (!activeDevice || !linkData || !trustApproved) return;
+
+            if (typeof window.QuickbeamTrust !== 'undefined') {
+                const check = window.QuickbeamTrust.validateLaunchParams(
+                    activeDevice.ip,
+                    linkData.appId,
+                    linkData.contentId,
+                    linkData.mediaType
+                );
+                if (!check.ok) {
+                    alert('Blocked unsafe TV launch request: ' + check.error);
+                    return;
+                }
+            }
+
             const confirmedIps = getConfirmedIps();
             const isConfirmed = confirmedIps.includes(activeDevice.ip);
-            
-            const rokuUrl = `http://${activeDevice.ip}:8060/launch/${linkData.appId}?contentId=${linkData.contentId}&mediaType=${linkData.mediaType}`;
-            
+
+            const rokuUrl = (typeof window.QuickbeamProbe !== 'undefined')
+                ? window.QuickbeamProbe.launchUrl(activeDevice.ip, linkData.appId, linkData.contentId, linkData.mediaType)
+                : `http://${activeDevice.ip}:8060/launch/${encodeURIComponent(linkData.appId)}?contentId=${encodeURIComponent(linkData.contentId)}&mediaType=${encodeURIComponent(linkData.mediaType)}`;
+
             const btnSpan = document.querySelector('.btn span');
             const originalText = btnSpan.innerText;
-            btnSpan.innerText = "✨ Starting...";
-            
+            btnSpan.innerText = "✨ Sending to TV...";
+
             // Hide previous prompt cards
             document.getElementById('confirm-prompt-card').style.display = 'none';
             document.getElementById('troubleshoot-card').style.display = 'none';
-            
+
             try {
-                // Use a hidden form post to target a hidden iframe.
-                // This bypasses browser HTTPS-to-HTTP Mixed Content blocks, allowing the page to run fully on HTTPS!
-                let iframe = document.getElementById('hidden_launch_iframe');
-                if (!iframe) {
-                    iframe = document.createElement('iframe');
-                    iframe.id = 'hidden_launch_iframe';
-                    iframe.name = 'hidden_launch_iframe';
-                    iframe.style.display = 'none';
-                    document.body.appendChild(iframe);
+                if (typeof window.QuickbeamProbe !== 'undefined') {
+                    window.QuickbeamProbe.submitHiddenForm(rokuUrl, 'POST');
+                } else {
+                    let iframe = document.getElementById('hidden_launch_iframe');
+                    if (!iframe) {
+                        iframe = document.createElement('iframe');
+                        iframe.id = 'hidden_launch_iframe';
+                        iframe.name = 'hidden_launch_iframe';
+                        iframe.style.display = 'none';
+                        document.body.appendChild(iframe);
+                    }
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = rokuUrl;
+                    form.target = 'hidden_launch_iframe';
+                    document.body.appendChild(form);
+                    form.submit();
+                    document.body.removeChild(form);
                 }
 
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = rokuUrl;
-                form.target = 'hidden_launch_iframe';
-                document.body.appendChild(form);
-                form.submit();
-                document.body.removeChild(form);
-
                 setTimeout(() => {
-                    btnSpan.innerText = "🎬 Playing on TV!";
+                    btnSpan.innerText = "📺 Launch Sent — Check TV!";
                     setTimeout(() => { btnSpan.innerText = originalText; }, 3000);
-                    
-                    // Show confirmation prompt if the device is not yet verified
+
+                    // Always offer quick confirmation when unverified (or if blocked by browser)
                     if (!isConfirmed) {
                         setTimeout(() => {
                             document.getElementById('confirm-prompt-card').style.display = 'block';
                         }, 1000);
                     }
-                }, 1000);
+                }, 900);
             } catch (e) {
                 alert("Failed to reach TV. Please verify your phone is on the same home Wi-Fi network.");
                 btnSpan.innerText = originalText;
