@@ -317,7 +317,11 @@ const SERVICES = [
             // Philo player URLs carry base64-encoded "Show:<id>" / "Episode:<id>" tokens.
             const decode = (s) => {
                 try {
-                    const num = Buffer.from(s, 'base64').toString('utf8').match(/:(\d+)/);
+                    const norm = String(s).replace(/-/g, '+').replace(/_/g, '/');
+                    const decoded = typeof atob === 'function'
+                        ? atob(norm)
+                        : Buffer.from(norm, 'base64').toString('utf8');
+                    const num = decoded.match(/:(\d+)/);
                     return num ? num[1] : null;
                 } catch (e) { return null; }
             };

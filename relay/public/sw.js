@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickbeam-cache-v2';
+const CACHE_NAME = 'quickbeam-cache-v3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -12,7 +12,9 @@ const ASSETS = [
   '/js/qb.js',
   '/js/firestore-rest.js',
   '/js/firebase-config.js',
-  '/js/roku-probe.js'
+  '/js/roku-probe.js',
+  '/js/send-contacts.js',
+  '/js/contact-trust.js'
 ];
 
 // Install Service Worker and cache resources

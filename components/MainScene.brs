@@ -25,11 +25,9 @@ sub updateQR()
     code = m.top.pairingCode
     url = m.top.relayUrl
     if code <> "" and code <> invalid and url <> "" and url <> invalid
-        ' Point the QR code directly to the magic page with the pre-filled code parameter
-        qrData = url + "/magic.html?code=" + code
-        
-        ' Set the Poster node's URI to fetch the generated QR code dynamically
-        m.qrCodePoster.uri = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + qrData
-        m.statusLabel.text = "Registered! Ready to connect."
+        ' Privacy guardrail: never send the TV's live pairing URL or code to a third-party
+        ' QR image host. Display the on-screen code directly for local pairing.
+        m.qrCodePoster.uri = ""
+        m.statusLabel.text = "Ready to connect! Enter code on Couchbeam."
     end if
 end sub
