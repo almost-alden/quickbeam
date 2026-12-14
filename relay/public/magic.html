@@ -776,30 +776,30 @@
             }
             if (trustResult.status === 'new_contact') {
                 banner.className = 'trust-card warn';
-                banner.innerHTML = `<div class="trust-title">👋 New Sender Request: ${escHtml(trustResult.senderName)}</div>
-                    <div>You haven’t approved <b>${escHtml(trustResult.senderName)}</b> on this phone yet. Confirm their Family Safety Code before trusting them:</div>
+                banner.innerHTML = `<div class="trust-title">📞 Please Call ${escHtml(trustResult.senderName)} Before Approving</div>
+                    <div>You haven’t approved <b>${escHtml(trustResult.senderName)}</b> on this phone yet. <b>Call them on the phone right now in real time</b> to verify they sent this text, hear what video they are sharing, and confirm this Family Safety Code matches theirs:</div>
                     <div class="trust-code">${escHtml(trustResult.safetyCode || '')}</div>
                     ${hostNote}
                     <div class="trust-actions">
-                        <button type="button" class="trust-btn allow" onclick="approveCurrentSender(true)">✓ Yes, I Know ${escHtml(trustResult.senderName)} — Trust</button>
+                        <button type="button" class="trust-btn allow" onclick="approveCurrentSender(true)">✓ I Called &amp; Verified ${escHtml(trustResult.senderName)} — Trust</button>
                         <button type="button" class="trust-btn block" onclick="blockCurrentSender()">Block Sender</button>
                     </div>`;
                 document.getElementById('sender-msg').innerText = `${trustResult.senderName} wants to send you a video`;
-                document.getElementById('instruction').innerText = `Approve this contact below to unlock TV playback.`;
+                document.getElementById('instruction').innerText = `Call ${trustResult.senderName} in real time to verify this text and what is going on before approving.`;
                 return;
             }
             if (trustResult.status === 'imposter') {
                 banner.className = 'trust-card danger';
                 banner.innerHTML = `<div class="trust-title">⚠️ Security Warning — Not your saved ${escHtml(trustResult.clashingContact)}!</div>
-                    <div>This link claims to be from <b>${escHtml(trustResult.senderName)}</b>, but its digital signature does <b>not</b> match the phone you previously trusted. Do not play it unless they told you they switched phones and confirmed their new Safety Code.</div>
+                    <div>This link claims to be from <b>${escHtml(trustResult.senderName)}</b>, but its digital signature does <b>not</b> match the phone you previously trusted. <b>Stop and call ${escHtml(trustResult.clashingContact)} in real time</b> to verify whether they sent this text, confirm what is going on, and check if they got a new phone with this Safety Code.</div>
                     <div class="trust-code">Incoming: ${escHtml(trustResult.safetyCode || '')} · Saved: ${escHtml(trustResult.expectedSafetyCode || '')}</div>
                     ${hostNote}
                     <div class="trust-actions">
                         <button type="button" class="trust-btn block" onclick="blockCurrentSender()">🚫 Block This Sender</button>
-                        <button type="button" class="trust-btn secondary" onclick="approveCurrentSender(true)">They Got a New Phone — Trust New Key</button>
+                        <button type="button" class="trust-btn secondary" onclick="approveCurrentSender(true)">I Called &amp; Verified Their New Phone</button>
                     </div>`;
                 document.getElementById('sender-msg').innerText = `Unrecognized Device`;
-                document.getElementById('instruction').innerText = `Playback is paused for your safety.`;
+                document.getElementById('instruction').innerText = `Playback is paused — call to verify before doing anything.`;
                 return;
             }
             if (trustResult.status === 'blocked') {
@@ -813,9 +813,9 @@
             if (trustResult.status === 'tampered') {
                 banner.className = 'trust-card danger';
                 banner.innerHTML = `<div class="trust-title">⚠️ Link Signature Invalid</div>
-                    <div>This link appears modified or corrupted and cannot be verified. TV playback has been disabled for your safety.</div>`;
+                    <div>This link appears modified or corrupted and cannot be verified. TV playback has been disabled for your safety. <b>Call the sender in real time</b> to verify what is going on and ask for a fresh link.</div>`;
                 document.getElementById('sender-msg').innerText = `Verification Failed`;
-                document.getElementById('instruction').innerText = `Ask your contact to send a fresh link.`;
+                document.getElementById('instruction').innerText = `Call your contact to verify and ask for a fresh link.`;
                 return;
             }
             // unsigned (legacy or unsigned link)
@@ -825,11 +825,11 @@
                     <div>You chose to continue with an unsigned link.</div>${hostNote}`;
             } else {
                 banner.className = 'trust-card warn';
-                banner.innerHTML = `<div class="trust-title">⚠️ Sender Not Cryptographically Verified</div>
-                    <div>This link wasn’t signed by a verified Couchbeam contact. Only play it if you recognize the text message it came from.</div>
+                banner.innerHTML = `<div class="trust-title">📞 Sender Not Verified — Please Call First</div>
+                    <div>This link wasn’t digitally signed by a verified Couchbeam contact. <b>Call the sender in real time</b> to verify they sent this text and confirm what is going on before playing it on your TV.</div>
                     ${hostNote}
                     <div class="trust-actions">
-                        <button type="button" class="trust-btn secondary" onclick="approveCurrentSender(false)">I Recognize This Link — Unlock Play</button>
+                        <button type="button" class="trust-btn secondary" onclick="approveCurrentSender(false)">I Called &amp; Verified This Link — Unlock Play</button>
                     </div>`;
             }
         }

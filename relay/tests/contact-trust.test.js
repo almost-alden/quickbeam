@@ -164,6 +164,7 @@ describe('contact-trust cryptographic known-contact engine', () => {
         expect(magicHtml).toContain('/js/contact-trust.js');
         expect(magicHtml).toContain('QuickbeamTrust.validateLaunchParams');
         expect(magicHtml).not.toContain('launch/${linkData.appId}?contentId=${linkData.contentId}');
+        expect(magicHtml).toMatch(/call .* in real time/i);
         expect(sendHtml).toContain('/js/roku-probe.js');
         expect(sendHtml).toContain('/js/contact-trust.js');
         expect(sendHtml).not.toContain('icon-512.jpg');
